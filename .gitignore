@@ -5,3 +5,4 @@ holdout/
 .env.*
 .claude/settings.local.json
 *.log
+.factory-run/

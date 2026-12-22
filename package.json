@@ -5,7 +5,7 @@
   "description": "A small invoice library wrapped in a brakes-first AI software factory (GitHub Issues + Actions + Claude Code).",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18"
   },
   "scripts": {
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run test:ratchet",
@@ -17,9 +17,10 @@
     "test": "vitest run",
     "test:ratchet": "node scripts/check-test-ratchet.mjs",
     "test:holdout": "vitest run --config vitest.holdout.config.ts",
-    "invoice": "node --experimental-strip-types src/cli.ts",
-    "factory:metrics": "node scripts/factory-metrics.mjs",
-    "prepare": "husky"
+    "invoice": "node src/cli.ts",
+    "factory:metrics": "node scripts/factory/metrics.ts",
+    "prepare": "husky",
+    "factory:doctor": "node scripts/factory/doctor.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.20.0",

@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-11-02
+- Implementation: not started; `src/` has no corrections yet
 
 ## Context
 
