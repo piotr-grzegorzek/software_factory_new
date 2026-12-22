@@ -19,11 +19,14 @@ Domain words used in code, tests, issues and PRs. Add a term the moment a discus
 
 ## Factory words
 
-| Term            | Meaning                                                                                  |
-| --------------- | ---------------------------------------------------------------------------------------- |
-| **Trigger**     | An event that starts a run: a label, a schedule, a failed CI run, another run finishing. |
-| **Run**         | One workflow job doing one task. It never waits for a human.                             |
-| **Brake**       | A check that stops bad work: CI, ratchets, hooks, review, human approval.                |
-| **Accelerator** | Anything that starts agents without a human: every trigger.                              |
-| **Ratchet**     | A limit that may only get stricter (test count, lint rules).                             |
-| **Holdout**     | Acceptance tests kept outside this repo so agents cannot see or game them.               |
+| Term            | Meaning                                                                                    |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| **Trigger**     | An event that starts a run: a label, a schedule, a failed CI run, another run finishing.   |
+| **Run**         | One workflow run doing one task. It never waits for a human.                               |
+| **Brief**       | What triage writes for an issue: the only specification an implement run gets.             |
+| **Publish**     | The step without a model that checks an agent's result and is the only one that can write. |
+| **Heartbeat**   | The regular run that restarts lost work and starts new work within the limit.              |
+| **Brake**       | A check that stops bad work: CI, ratchets, hooks, review, human approval.                  |
+| **Accelerator** | Anything that starts agents without a human: every trigger.                                |
+| **Ratchet**     | A limit that may only get stricter (test count, lint rules).                               |
+| **Holdout**     | Acceptance tests kept outside this repo so agents cannot see or game them.                 |

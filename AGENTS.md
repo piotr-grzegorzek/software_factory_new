@@ -1,11 +1,11 @@
 # AGENTS.md
 
-A small invoice library (`src/`) run by a brakes-first software factory (`.github/workflows/agent-*.yml`).
+An invoice library (`src/`) and the software factory that maintains it (`scripts/factory/`, `.github/workflows/`).
 Keep this file short and human-written. Recurring mistakes become checks, not new lines here.
 
 ## Commands
 
-- `npm ci` — install (Node 22+)
+- `npm ci` — install (Node 22.18+)
 - `npm run check` — the one gate: typecheck, lint, format, tests, test ratchet. Must be green before you stop.
 - `npx vitest run tests/<file>.test.ts` — run one test file
 - `npm run format` — fix formatting
@@ -21,7 +21,8 @@ Keep this file short and human-written. Recurring mistakes become checks, not ne
 - `GLOSSARY.md` — domain words. Use them exactly in code and PRs.
 - `docs/adr/` — decisions that are expensive to reverse. Read the ones your change touches.
 - `CODING_STANDARDS.md` — judgement rules the reviewer checks.
-- `docs/factory/` — how the factory works (tasks, labels, limits).
+- `scripts/factory/` — the factory's engine. `policy.ts` holds the rules as pure functions; only `github.ts` calls `gh`.
+- `docs/factory/` — how the factory works: tasks, labels, security, runbook, setup.
 
 ## Rules that are not obvious from the code
 
@@ -30,11 +31,14 @@ Keep this file short and human-written. Recurring mistakes become checks, not ne
 - Rounding is half away from zero, per line (GLOSSARY: "line VAT").
 - New behaviour starts with a failing test. Show it failing, then make it pass.
 - Never edit or delete existing tests to make them pass. If a test is wrong, stop and say so.
-- Do not touch `.github/`, `.claude/`, `scripts/hooks/`, `tests/.baseline.json` — they are human-owned.
+- Do not touch `.github/`, `.claude/`, `.husky/`, `scripts/`, `package.json`, `tests/.baseline.json` — they are
+  human-owned.
 - One issue per branch and PR. Branch name: `agent/<issue-number>-<short-slug>`.
+- If `.factory-run/context.md` exists you are in a factory run: change files and return the result. The factory
+  itself commits, pushes, comments and labels.
 - PRs are drafts and use `.github/pull_request_template.md` (Summary / Evidence / Merge danger).
 
 ## When you are stuck
 
-After two honest attempts that still fail `npm run check`, stop. Comment on the issue with what you
-tried and what you think is wrong, add the label `ready-for-human`, and end the run.
+After two honest attempts that still fail `npm run check`, stop and say what you tried and what you think is
+wrong. In a factory run return the status `stuck`; otherwise tell the person you work with.

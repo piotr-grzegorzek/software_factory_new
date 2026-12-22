@@ -1,34 +1,35 @@
 ---
 name: maintain
-description: Nightly continuous-improvement task. Argument is the job - lint-ratchet, dependencies or architecture.
+description: One small maintenance step. The argument is the job - lint-ratchet or architecture.
 disable-model-invocation: true
 ---
 
 # Maintenance job: $ARGUMENTS
 
-Do exactly one small thing. Small, boring and safe beats ambitious.
+**Source.** If `.factory-run/context.md` exists, this is a factory run: the job and the open issues are
+there. Change files only and return the structured result; do not commit, push or call `gh`. Otherwise
+work on a branch `agent/maint-<short-slug>` and ask before pushing or creating anything.
+
+Do one small thing, or nothing. "Nothing" is a normal result. Dependencies are not part of this:
+Dependabot updates them.
 
 ## lint-ratchet
 
-1. Read `.factory/lint-ratchet.json`. Take the FIRST rule in `pending`.
-2. Remove it from `pending`, run `npm run lint:report`, and fix every violation of that rule in the
-   simplest way that keeps behaviour identical. Do not touch tests' assertions.
-3. If fixing it needs more than ~150 changed lines or any behaviour change, revert, and instead file an
-   issue "Lint ratchet: <rule> needs a human decision" with the violation count. Stop.
-4. `npm run check` green → branch `agent/maint-lint-<rule-slug>`, commit, draft PR with labels
-   `agent` and `factory:maintenance`. Evidence: violation count before → 0.
-
-## dependencies
-
-1. `npm audit --json` and `npm outdated --json`.
-2. If there is a fixable advisory: apply the smallest fix (`npm audit fix` without `--force`), run
-   `npm run check`, open a draft PR (`agent`, `factory:maintenance`) listing each advisory.
-3. Otherwise, if a dev dependency is a major version behind, file ONE issue describing the upgrade
-   and its changelog risks, labeled `needs-triage`. Never upgrade majors yourself.
+1. Take the rule named in the context, or else the first one in `pending` in `.factory/lint-ratchet.json`.
+   No pending rule: status `nothing`.
+2. Remove it from `pending` and run `npm run lint`. Count the violations.
+3. Fix them in the simplest way that keeps behaviour identical. No `eslint-disable`, no edits to existing
+   test lines.
+4. If that takes more than about 150 changed lines, changes behaviour, or needs edits in `scripts/` or in
+   existing test lines, undo it. Return status `issue` with the rule name in the title, the count, and what
+   the obstacle is.
+5. `npm run check` must be green. Evidence in the PR body: violations before → 0.
 
 ## architecture
 
-1. Look for: functions over 40 lines, duplicated logic, modules importing across ADR 0003's boundary,
-   names that disagree with GLOSSARY.md, tests that assert on internals.
-2. File ONE issue titled "Refactor candidates (<date>)" listing at most 5 candidates, each with
-   location, problem, and a suggested small change. Label it `needs-triage`. Change no code.
+1. Look at the code that changes most (`git log --format= --name-only -100 | sort | uniq -c | sort -rn`).
+   Problems in code nobody touches can wait.
+2. Look for: logic in two places, modules that only forward calls, knowledge that leaks across ADR 0003's
+   boundary, names that disagree with `GLOSSARY.md`, tests that check internals.
+3. Return status `issue` with at most five candidates, best first: where, what it makes harder, and the
+   smallest first step. Leave out anything an open issue already covers. No good candidate: `nothing`.
