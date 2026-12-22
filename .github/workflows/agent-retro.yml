@@ -1,5 +1,6 @@
 # Continuous improvement of the factory itself. Weekly, the agent looks for repeated review findings
 # and human corrections, and proposes ONE PR to CODING_STANDARDS.md / skills / GLOSSARY.md.
+# Every run also leaves a summary in the "Factory retro" issue, even when it proposes no change.
 # Always human-reviewed; never chains into other tasks (hooks block edits to .github/ and .claude/settings).
 name: "factory: retro"
 
@@ -41,14 +42,44 @@ jobs:
           fetch-depth: 0
           token: ${{ steps.app.outputs.token }}
       - if: steps.gate.outputs.go == 'true'
+        id: retro
         uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           github_token: ${{ steps.app.outputs.token }}
           allowed_bots: ${{ vars.FACTORY_BOT_LOGIN }}
-          prompt: "/retro"
+          prompt: >-
+            /retro
+            Always finish with a short Markdown summary as the structured output, even if there is nothing
+            to change: what you reviewed (PR and issue numbers), patterns seen (including those seen only
+            once), and the PR you opened or why you proposed no change. Do not post it yourself.
           claude_args: >-
             --max-turns 40
             --max-budget-usd 3
+            --json-schema '{"type":"object","properties":{"summary":{"type":"string"}},"required":["summary"]}'
             ${{ vars.FACTORY_MODEL && format('--model {0}', vars.FACTORY_MODEL) || '' }}
             --allowedTools "Read,Edit,Write,Grep,Glob,Bash(date *),Bash(git *),Bash(gh pr list *),Bash(gh pr view *),Bash(gh issue list *),Bash(gh issue view *),Bash(gh pr create *)"
+      - name: Post the summary to the retro issue
+        if: always() && steps.gate.outputs.go == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          OUTPUT: ${{ steps.retro.outputs.structured_output }}
+          OUTCOME: ${{ steps.retro.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          summary=$(jq -r '.summary // empty' <<< "$OUTPUT" || true)
+          {
+            echo "## Factory retro $(date +%F)"
+            echo
+            echo "${summary:-The run left no summary (agent step: $OUTCOME). Check the run log.}"
+            echo
+            echo "[Run log]($RUN_URL)"
+          } > "$RUNNER_TEMP/retro.md"
+          cat "$RUNNER_TEMP/retro.md" >> "$GITHUB_STEP_SUMMARY"
+          issue=$(gh issue list --label factory:retro --state open --json number --jq '.[0].number // empty')
+          if [ -z "$issue" ]; then
+            gh issue create --title "Factory retro" --label factory:retro --body-file "$RUNNER_TEMP/retro.md"
+          else
+            gh issue comment "$issue" --body-file "$RUNNER_TEMP/retro.md"
+          fi
