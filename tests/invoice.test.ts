@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DiscountError } from "../src/discounts.ts";
 import { computeInvoice, InvoiceError, type InvoiceLine } from "../src/invoice.ts";
 
 const book: InvoiceLine = { sku: "BOOK", quantity: 2, unitPrice: 4999, vatRate: 0.05 };
@@ -37,5 +38,39 @@ describe("computeInvoice", () => {
 
   it("rejects a VAT rate given as a percentage", () => {
     expect(() => computeInvoice([{ ...book, vatRate: 23 }])).toThrow(InvoiceError);
+  });
+});
+
+describe("computeInvoice discount codes", () => {
+  const single: InvoiceLine = { sku: "A", quantity: 1, unitPrice: 10000, vatRate: 0.23 };
+
+  it("matches a discount code regardless of letter case", () => {
+    expect(computeInvoice([single], "save10")).toEqual(computeInvoice([single], "SAVE10"));
+  });
+
+  it("ignores whitespace around a discount code", () => {
+    expect(computeInvoice([single], " Save10 ")).toEqual(computeInvoice([single], "SAVE10"));
+  });
+
+  it("gives the expected totals for SAVE10 on a single line", () => {
+    expect(computeInvoice([single], "SAVE10")).toEqual({
+      subtotal: 10000,
+      discount: 1000,
+      net: 9000,
+      vat: 2070,
+      total: 11070,
+    });
+  });
+
+  it("applies a fixed code written in lower case", () => {
+    expect(computeInvoice([single], "minus20")).toMatchObject({ discount: 2000 });
+  });
+
+  it("rejects an unknown code", () => {
+    expect(() => computeInvoice([single], "SAVE99")).toThrow(DiscountError);
+  });
+
+  it("rejects a blank code", () => {
+    expect(() => computeInvoice([single], "   ")).toThrow(DiscountError);
   });
 });
